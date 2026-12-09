@@ -140,14 +140,13 @@ export function handleApiError(err: unknown) {
     return NextResponse.json({ error: err.message }, { status: 403 });
   }
   if (
-    typeof err === "object" &&
-    err !== null &&
+    err instanceof Error &&
     "status" in err &&
-    typeof (err as { status: unknown }).status === "number"
+    typeof (err as Error & { status: unknown }).status === "number"
   ) {
     return NextResponse.json(
-      { error: (err as Error).message },
-      { status: (err as { status: number }).status },
+      { error: err.message },
+      { status: (err as Error & { status: number }).status },
     );
   }
   const message = err instanceof Error ? err.message : "Internal server error";
