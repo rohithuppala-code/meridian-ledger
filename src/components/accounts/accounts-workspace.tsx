@@ -72,8 +72,18 @@ export function AccountsWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadAccounts();
-  }, [loadAccounts]);
+    let active = true;
+    fetch("/api/accounts", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setAccounts(data.accounts ?? []);
+        setTrial(data.trialBalance ?? null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const openDrilldown = async (acct: AccountRow) => {
     setSelectedAcct(acct);

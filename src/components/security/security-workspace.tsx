@@ -101,8 +101,32 @@ export function SecurityWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadSecurity();
-  }, [loadSecurity]);
+    let active = true;
+    Promise.all([
+      fetch("/api/audit", { cache: "no-store" }),
+      fetch("/api/security/keys", { cache: "no-store" }),
+    ]).then(async ([auditRes, keyRes]) => {
+      if (!active) return;
+      if (auditRes.ok) {
+        const a = await auditRes.json();
+        if (active) {
+          setLogs(a.logs ?? []);
+          setVerification(a.verification ?? null);
+        }
+      }
+      if (keyRes.ok) {
+        const k = await keyRes.json();
+        if (active) {
+          setKeys(k.keys ?? []);
+          setTeam(k.team ?? []);
+          setRoleMatrix(k.rolePermissions ?? {});
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const verifyChainNow = async () => {
     setVerifying(true);

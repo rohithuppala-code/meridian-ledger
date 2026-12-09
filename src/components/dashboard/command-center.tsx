@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -71,27 +71,20 @@ export function CommandCenter() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadOverview = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/overview?range=${range}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const json = (await res.json()) as OverviewData;
-      setData(json);
-    } finally {
-      setLoading(false);
-    }
-  }, [range]);
-
   useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
-
-  // Refresh metrics automatically when new SSE telemetry arrives
-  useEffect(() => {
-    if (liveEvents.length > 0) {
-      void loadOverview();
-    }
-  }, [liveEvents.length, loadOverview]);
+    let active = true;
+    fetch(`/api/overview?range=${range}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: OverviewData | null) => {
+        if (active && json) setData(json);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [range, liveEvents.length]);
 
   if (loading && !data) {
     return (

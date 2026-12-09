@@ -108,8 +108,26 @@ export function LedgerWorkspace() {
   }, [search, statusFilter]);
 
   useEffect(() => {
-    void loadLedger();
-  }, [loadLedger]);
+    let active = true;
+    const params = new URLSearchParams();
+    if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (search.trim()) params.set("q", search.trim());
+
+    fetch(`/api/transfers?${params.toString()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setEntries(data.entries ?? []);
+        setAccounts(data.accounts ?? []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [search, statusFilter]);
 
   const buildLegs = (amountOverrideCents?: number) => {
     const grossCents = amountOverrideCents ?? Math.round(Number(amountDollars) * 100);

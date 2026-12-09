@@ -6,7 +6,6 @@ import {
   Check,
   Gauge,
   Plus,
-  ShieldAlert,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -77,8 +76,18 @@ export function RiskWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadRisk();
-  }, [loadRisk]);
+    let active = true;
+    fetch("/api/risk/rules", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setRules(data.rules ?? []);
+        setQueue(data.reviewQueue ?? []);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const runSimulation = useCallback(async () => {
     const res = await fetch("/api/risk/simulate", {
@@ -98,8 +107,26 @@ export function RiskWorkspace() {
   }, [simAmount, simCorridor, simCounterparty, simVelocity]);
 
   useEffect(() => {
-    void runSimulation();
-  }, [runSimulation]);
+    let active = true;
+    fetch("/api/risk/simulate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        amountCents: Math.max(100, Math.round(Number(simAmount) * 100)),
+        corridor: simCorridor,
+        counterparty: simCounterparty || "Counterparty",
+        recentTxCountOverride: simVelocity,
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setSimResult(data.evaluation);
+      });
+    return () => {
+      active = false;
+    };
+  }, [simAmount, simCorridor, simCounterparty, simVelocity]);
 
   const decideReview = async (entryId: string, decision: "APPROVE" | "REJECT") => {
     const res = await fetch(`/api/risk/reviews/${entryId}`, {

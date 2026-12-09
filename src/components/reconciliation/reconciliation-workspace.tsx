@@ -65,8 +65,21 @@ export function ReconciliationWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadBatches();
-  }, [loadBatches]);
+    let active = true;
+    fetch("/api/reconciliation", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const list = (data.batches ?? []) as ReconBatch[];
+        setBatches(list);
+        setSelectedBatchId((prev) =>
+          prev && list.some((b) => b.id === prev) ? prev : (list[0]?.id ?? ""),
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeBatch = batches.find((b) => b.id === selectedBatchId) ?? batches[0] ?? null;
 

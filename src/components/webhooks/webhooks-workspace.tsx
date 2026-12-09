@@ -81,8 +81,22 @@ export function WebhooksWorkspace() {
   }, []);
 
   useEffect(() => {
-    void loadWebhooks();
-  }, [loadWebhooks]);
+    let active = true;
+    fetch("/api/webhooks", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setEndpoints(data.endpoints ?? []);
+        const list = (data.deliveries ?? []) as WebhookDelivery[];
+        setDeliveries(list);
+        setSelectedDelivery((prev) =>
+          prev ? (list.find((d) => d.id === prev.id) ?? list[0] ?? null) : (list[0] ?? null),
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const dispatchTest = async (forceSimulateFailure: boolean) => {
     const res = await fetch("/api/webhooks/dispatch-test", {
