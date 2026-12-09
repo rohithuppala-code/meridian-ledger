@@ -1,0 +1,18 @@
+services:
+  meridian-ledger:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/meridian.db
+      - AUTH_SECRET=${AUTH_SECRET:-meridian-ledger-prod-change-me-32chars}
+      - WEBHOOK_DISPATCH_MODE=simulate
+    volumes:
+      - meridian_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  meridian_data:
