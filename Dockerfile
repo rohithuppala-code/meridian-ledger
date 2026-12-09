@@ -7,6 +7,7 @@ RUN npm ci
 
 FROM base AS builder
 WORKDIR /app
+ENV NEXT_STANDALONE=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
