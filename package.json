@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "smoke": "node scripts/smoke-e2e.mjs",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\"",
     "db:push": "drizzle-kit push",
     "db:seed": "tsx src/db/seed.ts"
