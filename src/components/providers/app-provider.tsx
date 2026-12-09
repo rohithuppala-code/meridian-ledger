@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { Permission, UserRole } from "@/lib/auth";
 import type { TelemetryEvent } from "@/lib/events";
 
@@ -56,8 +63,29 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function subscribeTheme(callback: () => void) {
+  window.addEventListener("meridian-theme-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("meridian-theme-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getClientThemeSnapshot(): "dark" | "light" {
+  return window.localStorage.getItem("meridian-theme") === "light" ? "light" : "dark";
+}
+
+function getServerThemeSnapshot(): "dark" | "light" {
+  return "dark";
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getClientThemeSnapshot,
+    getServerThemeSnapshot,
+  );
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [organization, setOrganization] = useState<OrganizationInfo | null>(null);
   const [demoIdentities, setDemoIdentities] = useState<DemoIdentity[]>([]);
@@ -79,20 +107,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("meridian-theme");
-    const initial = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.classList.toggle("dark", initial === "dark");
-  }, []);
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      document.documentElement.classList.toggle("dark", next === "dark");
-      window.localStorage.setItem("meridian-theme", next);
-      return next;
-    });
-  }, []);
+    const next = theme === "dark" ? "light" : "dark";
+    window.localStorage.setItem("meridian-theme", next);
+    document.documentElement.classList.toggle("dark", next === "dark");
+    window.dispatchEvent(new Event("meridian-theme-change"));
+  }, [theme]);
 
   const refreshSession = useCallback(async () => {
     try {
@@ -108,8 +131,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshSession();
-  }, [refreshSession]);
+    let active = true;
+    fetch("/api/auth/session", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setSession(data.session ?? null);
+        setOrganization(data.organization ?? null);
+        setDemoIdentities(data.demoIdentities ?? []);
+      })
+      .finally(() => {
+        if (active) setLoadingSession(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Real-time Server-Sent Events subscription
   useEffect(() => {
