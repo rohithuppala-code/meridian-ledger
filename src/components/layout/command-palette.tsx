@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -32,13 +32,14 @@ export function CommandPalette({
   open: boolean;
   onClose: () => void;
 }) {
+  if (!open) return null;
+  return <CommandPaletteBody onClose={onClose} />;
+}
+
+function CommandPaletteBody({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { toggleTheme, theme, switchRole } = useApp();
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
 
   const items: CommandItem[] = useMemo(
     () => [
@@ -150,7 +151,7 @@ export function CommandPalette({
     );
   }, [items, query]);
 
-  if (!open) return null;
+  if (!filtered) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-20 p-4 backdrop-blur-[2px]">
