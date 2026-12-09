@@ -11,7 +11,9 @@ function ensureSqliteDirectory(url: string): void {
     return;
   }
   const filePath = url.slice("file:".length);
-  const resolved = path.isAbsolute(filePath) ? filePath : path.resolve(process.cwd(), filePath);
+  const resolved = path.isAbsolute(filePath)
+    ? filePath
+    : path.resolve(/*turbopackIgnore: true*/ process.cwd(), filePath);
   const dir = path.dirname(resolved);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
