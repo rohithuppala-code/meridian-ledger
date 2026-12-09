@@ -20,7 +20,11 @@ export const metadata: Metadata = {
     "Enterprise multi-tenant financial ledger, idempotent settlement engine, programmable risk rules, HMAC webhook outbox, and CSV reconciliation workbench.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
